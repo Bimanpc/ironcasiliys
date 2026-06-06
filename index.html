@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Interface - Speech to Text Demo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 1.5rem;
+        }
+
+        .status {
+            margin-bottom: 1rem;
+            font-style: italic;
+            color: #666;
+            height: 20px;
+        }
+
+        .transcription-box {
+            width: 100%;
+            height: 200px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background-color: #fafafa;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            resize: vertical;
+            margin-bottom: 1.5rem;
+            outline: none;
+        }
+
+        .transcription-box:focus {
+            border-color: #4a90e2;
+            background-color: #fff;
+        }
+
+        button {
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #357abd;
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .note {
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Speech Input Interface</h1>
+    <div id="status" class="status">Ready to record...</div>
+    
+    <textarea id="transcription" class="transcription-box" placeholder="Your spoken words will appear here..."></textarea>
+    
+    <button id="startBtn">Start Recording</button>
+    
+    <p class="note">Note: This uses the browser's built-in Web Speech API. Accuracy depends on your browser and microphone quality.</p>
+</div>
+
+<script>
+    // Check for browser support
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const statusDiv = document.getElementById('status');
+    const transcriptionBox = document.getElementById('transcription');
+    const startBtn = document.getElementById('startBtn');
+
+    if (!SpeechRecognition) {
+        statusDiv.textContent = "Error: Your browser does not support the Web Speech API.";
+        startBtn.disabled = true;
+    } else {
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false; // Stop after one sentence/phrase
+        recognition.lang = 'en-US'; // Set language
+        recognition.interimResults = true; // Show results while speaking
+
+        startBtn.addEventListener('click', () => {
+            try {
+                recognition.start();
+                startBtn.disabled = true;
+                startBtn.textContent = "Listening...";
+                statusDiv.textContent = "Listening...";
+                transcriptionBox.value = ""; // Clear previous text
+            } catch (err) {
+                console.error("Error starting recognition:", err);
+                statusDiv.textContent = "Error starting recording.";
+            }
+        });
+
+        recognition.onstart = () => {
+            statusDiv.textContent = "Listening...";
+        };
+
+        recognition.onresult = (event) => {
+            let interimTranscript = '';
+            let finalTranscript = '';
+
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                    finalTranscript += event.results[i][0].transcript + '. ';
+                } else {
+                    interimTranscript += event.results[i][0].transcript;
+                }
+            }
+
+            // Update the text area with final results only for stability, 
+            // or combine them for real-time feedback.
+            // Here we append final results to existing content
+            if (finalTranscript) {
+                const currentText = transcriptionBox.value;
+                transcriptionBox.value = currentText + finalTranscript.trim() + ' ';
+            }
+        };
+
+        recognition.onend = () => {
+            startBtn.disabled = false;
+            startBtn.textContent = "Start Recording";
+            statusDiv.textContent = "Recording stopped.";
+        };
+
+        recognition.onerror = (event) => {
+            startBtn.disabled = false;
+            startBtn.textContent = "Start Recording";
+            statusDiv.textContent = "Error occurred: " + event.error;
+        };
+    }
+</script>
+
+</body>
+</html>
